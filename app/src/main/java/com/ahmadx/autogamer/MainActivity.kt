@@ -3,7 +3,6 @@ package com.ahmadx.autogamer
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.media.projection.MediaProjectionManager
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.Button
@@ -12,42 +11,53 @@ import android.widget.TextView
 import android.widget.Toast
 
 class MainActivity : Activity() {
-    private val captureRequest = 4102
+    private lateinit var status: TextView
+    private val prefs by lazy { getSharedPreferences("gamer", Context.MODE_PRIVATE) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val layout = LinearLayout(this).apply {
+        val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(32, 48, 32, 32)
+            setPadding(36, 52, 36, 32)
         }
-        layout.addView(TextView(this).apply {
-            text = "AHMAD X AUTO GAMER\n\nالنسخة التأسيسية"
-            textSize = 24f
+        root.addView(TextView(this).apply {
+            text = "AHMAD X AUTO GAMER"
+            textSize = 25f
         })
-        layout.addView(TextView(this).apply {
-            text = "\nهذه النسخة تجهّز أذونات أندرويد فقط. تحليل الفقاعات والتصويب واللعب الآلي قيد التطوير ولم يُفعّل بعد. لن ينقر التطبيق على الإعلانات أو أزرار التثبيت."
+        root.addView(TextView(this).apply {
+            text = "\nمساعد Bubble Shooter\nفعّل خدمة إمكانية الوصول أولًا، ثم افتح اللعبة وشغّل المساعدة من هنا."
             textSize = 16f
         })
-        layout.addView(Button(this).apply {
-            text = "فتح إعدادات إمكانية الوصول"
+        root.addView(Button(this).apply {
+            text = "إعداد خدمة إمكانية الوصول"
             setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         })
-        layout.addView(Button(this).apply {
-            text = "طلب إذن التقاط الشاشة"
+        status = TextView(this).apply { textSize = 17f; setPadding(0, 24, 0, 12) }
+        root.addView(status)
+        root.addView(Button(this).apply {
+            text = "تشغيل / إيقاف اللعب التلقائي"
             setOnClickListener {
-                val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-                startActivityForResult(manager.createScreenCaptureIntent(), captureRequest)
+                val next = !prefs.getBoolean("enabled", false)
+                prefs.edit().putBoolean("enabled", next).apply()
+                updateStatus()
+                Toast.makeText(this@MainActivity, if (next) "تم تشغيل المساعدة" else "تم إيقاف المساعدة", Toast.LENGTH_SHORT).show()
             }
         })
-        setContentView(layout)
+        root.addView(TextView(this).apply {
+            text = "\nملاحظة: يعمل التصويب التجريبي داخل ساحة Bubble Shooter فقط. لا ينقر على الإعلانات أو روابطها. إذا لم يتعرف على الكرة الحالية يتوقف بدلًا من التخمين."
+            textSize = 14f
+        })
+        setContentView(root)
+        updateStatus()
     }
-    @Deprecated("Deprecated by Android; retained for compatibility")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == captureRequest) {
-            val msg = if (resultCode == RESULT_OK && data != null)
-                "تمت الموافقة على التقاط الشاشة لهذه الجلسة."
-            else "لم يتم منح إذن التقاط الشاشة."
-            Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
-        }
+
+    override fun onResume() {
+        super.onResume()
+        updateStatus()
+    }
+
+    private fun updateStatus() {
+        if (::status.isInitialized) status.text =
+            if (prefs.getBoolean("enabled", false)) "الحالة: التشغيل مفعّل" else "الحالة: متوقف"
     }
 }
